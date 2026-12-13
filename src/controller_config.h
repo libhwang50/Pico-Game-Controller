@@ -11,6 +11,11 @@
 #define ENC_PULSE (ENC_PPR * 4)      // 4 pulses per PPR
 #define REACTIVE_TIMEOUT_MAX 1000000 // HID to reactive timeout in us
 #define UPDATE_MODE_SW_IDX 6         // Switch index that enters update mode (USB bootloader) when held while plugging in; -1 disables it
+#define LED_BRIGHTNESS 255             // Switch LED master brightness, 0-255 (0 turns them off)
+#define LED_PWM_FREQ_HZ 8000           // Switch LED PWM frequency in Hz; 0 = plain on/off, no PWM
+#define LED_FADE_IN_US 40000          // Switch LED fade-in time on press, in us; 0 = instant
+#define LED_FADE_OUT_US 250000         // Switch LED fade-out time on release, in us; 0 = instant
+#define WS2812B_BRIGHTNESS 255         // WS2812B master brightness, 0-255
 #define WS2812B_LED_SIZE 46          // Number of WS2812B LEDs
 #define WS2812B_LED_ZONES 2          // Number of WS2812B LED Zones
 #define WS2812B_LEDS_PER_ZONE                                                  \

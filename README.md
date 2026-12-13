@@ -23,6 +23,7 @@ Currently working/fixed:
 - refactor ws2812b into a seperate file for cleaner code & implement more RGB modes (added turbocharger mode) - hold second button (gpio 6) to swap to turbocharger mode; hold 9th button (gpio 20) to turn off RGB
 - refactor debouncing algorithms into separate files for cleaner code
 - update mode - hold 7th button while plugging in to enter the USB bootloader (no BOOTSEL button needed), ported from SilverIIDX
+- customizable reactive/switch LED lighting - hardware PWM brightness (LED_BRIGHTNESS, LED_PWM_FREQ_HZ) and fade in/out on press/release (LED_FADE_IN_US, LED_FADE_OUT_US) for the button LEDs, master brightness for the WS2812B strip (WS2812B_BRIGHTNESS); all in controller_config.h
 
 TODO:
 
@@ -37,6 +38,7 @@ How to Use:
 - Move pico-sdk back outside to the same level directory as Pico-Game-Controller.
 - Open Pico-Game-Controller in VSCode(assuming this is setup for the Pi Pico) and see if everything builds.
 - Tweakable parameters are in controller_config.h
+- LED lighting: LED_BRIGHTNESS / WS2812B_BRIGHTNESS are 0-255 master dimmers (0 turns the LEDs off). LED_PWM_FREQ_HZ sets the button-LED PWM frequency (~120Hz-490kHz is reachable, 8000 default, 0 disables PWM and keeps plain on/off). LED_FADE_IN_US / LED_FADE_OUT_US are fade durations in microseconds (0 = instant); fades apply to the switch-driven fallback and to HID LED reports alike. On RP2040 every GPIO 0-29 has a PWM function, so all LED pins dim; two LEDs sharing a PWM slice (e.g. GPIO 14/15) share frequency and resolution.
 
 Thanks to:
 

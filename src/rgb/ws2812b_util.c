@@ -33,9 +33,22 @@ static inline uint32_t color_wheel(uint16_t wheel_pos) {
 }
 
 /**
+ * Scale one color channel by the master brightness (WS2812B_BRIGHTNESS)
+ **/
+static inline uint8_t scale_channel(uint8_t value, uint8_t brightness) {
+  return (uint8_t)(((uint16_t)value * brightness + 127) / 255);
+}
+
+/**
  * WS2812B RGB Assignment
  * @param pixel_grb The pixel color to set
  **/
 static inline void put_pixel(uint32_t pixel_grb) {
+#if WS2812B_BRIGHTNESS != 255
+  uint8_t r = scale_channel((pixel_grb >> 8) & UINT8_MAX, WS2812B_BRIGHTNESS);
+  uint8_t g = scale_channel((pixel_grb >> 16) & UINT8_MAX, WS2812B_BRIGHTNESS);
+  uint8_t b = scale_channel(pixel_grb & UINT8_MAX, WS2812B_BRIGHTNESS);
+  pixel_grb = ((uint32_t)r << 8) | ((uint32_t)g << 16) | b;
+#endif
   pio_sm_put_blocking(pio1, ENC_GPIO_SIZE, pixel_grb << 8u);
 }

@@ -23,6 +23,7 @@
 // clang-format off
 #include "debounce/debounce_include.h"
 #include "rgb/rgb_include.h"
+#include "led/led_include.h"
 // clang-format on
 
 PIO pio, pio_1;
@@ -70,23 +71,29 @@ void ws2812b_update(uint32_t counter) {
 
 /**
  * HID/Reactive Lights
+ *
+ * Only target levels are set here; led_update() ramps them, so both the
+ * switch-driven fallback and HID LED reports fade in/out (LED_FADE_*_US) and
+ * are capped by LED_BRIGHTNESS.
  **/
 void update_lights() {
+  bool hid_active =
+      time_us_64() - reactive_timeout_timestamp < REACTIVE_TIMEOUT_MAX;
+
   for (int i = 0; i < LED_GPIO_SIZE; i++) {
-    if (time_us_64() - reactive_timeout_timestamp >= REACTIVE_TIMEOUT_MAX) {
-      if (!gpio_get(SW_GPIO[i])) {
-        gpio_put(LED_GPIO[i], 1);
-      } else {
-        gpio_put(LED_GPIO[i], 0);
+    uint8_t target = 0;
+    if (hid_active) {
+      // The host sends on/off per LED; anything non-zero means on.
+      if (lights_report.lights.buttons[i] != 0) {
+        target = LED_BRIGHTNESS;
       }
-    } else {
-      if (lights_report.lights.buttons[i] == 0) {
-        gpio_put(LED_GPIO[i], 0);
-      } else {
-        gpio_put(LED_GPIO[i], 1);
-      }
+    } else if (!gpio_get(SW_GPIO[i])) {
+      target = LED_BRIGHTNESS;
     }
+    led_set_target(i, target);
   }
+
+  led_update();
 }
 
 struct report {
@@ -254,6 +261,9 @@ void init() {
     gpio_init(LED_GPIO[i]);
     gpio_set_dir(LED_GPIO[i], GPIO_OUT);
   }
+
+  // Brightness (PWM) + fade control for the LEDs
+  led_init();
 
   // Set listener bools
   kbm_report = false;
