@@ -22,6 +22,7 @@ Currently working/fixed:
 - HID LEDs now have labels, thanks CrazyRedMachine
 - refactor ws2812b into a seperate file for cleaner code & implement more RGB modes (added turbocharger mode) - hold second button (gpio 6) to swap to turbocharger mode; hold 9th button (gpio 20) to turn off RGB
 - refactor debouncing algorithms into separate files for cleaner code
+- update mode - hold 7th button while plugging in to enter the USB bootloader (no BOOTSEL button needed), ported from SilverIIDX
 
 TODO:
 

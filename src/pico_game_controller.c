@@ -15,6 +15,7 @@
 #include "hardware/dma.h"
 #include "hardware/irq.h"
 #include "hardware/pio.h"
+#include "pico/bootrom.h"
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
 #include "tusb.h"
@@ -272,6 +273,16 @@ void init() {
   } else {
     ws2812b_mode = &ws2812b_color_cycle;
   }
+
+  // Update Mode: hold this switch while plugging in to reboot into the USB
+  // bootloader (RPI-RP2 drive), so a new .uf2 can be dragged on without
+  // pressing BOOTSEL. Ported from SilverIIDX; interface 2 (PICOBOOT) is
+  // disabled so only the mass storage interface is exposed.
+#if UPDATE_MODE_SW_IDX >= 0
+  if (!gpio_get(SW_GPIO[UPDATE_MODE_SW_IDX])) {
+    reset_usb_boot(0, 2);
+  }
+#endif
 
   // Debouncing Mode
   debounce_mode = &debounce_eager;
