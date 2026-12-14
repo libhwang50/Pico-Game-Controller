@@ -278,11 +278,24 @@ void init() {
   }
 
   // RGB Mode Switching
+#if WS2812B_DEFAULT_MODE == 1
+  ws2812b_mode = &turbocharger_color_cycle;
+#elif WS2812B_DEFAULT_MODE == 2
+  ws2812b_mode = &turntable_spin;
+#else
+  ws2812b_mode = &ws2812b_color_cycle;
+#endif
+
   if (!gpio_get(SW_GPIO[1])) {
     ws2812b_mode = &turbocharger_color_cycle;
-  } else {
-    ws2812b_mode = &ws2812b_color_cycle;
   }
+
+#if WS2812B_SPIN_SW_IDX >= 0
+  // Turntable spin mode wins over the other RGB modes when requested.
+  if (!gpio_get(SW_GPIO[WS2812B_SPIN_SW_IDX])) {
+    ws2812b_mode = &turntable_spin;
+  }
+#endif
 
   // Update Mode: hold this switch while plugging in to reboot into the USB
   // bootloader (RPI-RP2 drive), so a new .uf2 can be dragged on without

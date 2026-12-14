@@ -16,8 +16,22 @@
 #define LED_FADE_IN_US 40000          // Switch LED fade-in time on press, in us; 0 = instant
 #define LED_FADE_OUT_US 250000         // Switch LED fade-out time on release, in us; 0 = instant
 #define WS2812B_BRIGHTNESS 255         // WS2812B master brightness, 0-255
+#define WS2812B_DEFAULT_MODE 0         // Boot RGB mode: 0 = color cycle, 1 = turbocharger, 2 = turntable spin
+#define WS2812B_SPIN_SW_IDX 2         // Hold this switch while plugging in to force turntable spin mode; -1 = never
+#define WS2812B_SPIN_ENC_IDX 0         // Encoder the spin effect follows (the turntable)
+#define WS2812B_SPIN_TAIL_MIN 3       // Tail length in LEDs when barely turning
+#define WS2812B_SPIN_TAIL_MAX 20      // Tail length in LEDs at full speed (grows with rotation speed)
+#define WS2812B_SPIN_FADE_IN_US 100000  // Time to reach full brightness while turning; 0 = instant
+#define WS2812B_SPIN_FADE_OUT_US 1000000 // Time to fade to black after the turntable stops; 0 = instant
+#define WS2812B_SPIN_FULL_RPS 2.0f    // Turntable rotations per second that map to full brightness
+#define WS2812B_SPIN_MIN_RPS 0.3f     // Deadzone: nothing lights below this net rotation (keep under FULL_RPS)
+#define WS2812B_SPIN_SPEED_SMOOTH_US 50000 // Rotation speed measurement window; longer = steadier light, slower reaction
+#define WS2812B_SPIN_REVERSE_DEG 3.0f // Minimum turn distance before the tail may change side; 0 = flip at once
+#define WS2812B_SPIN_DIR_SWITCH_US 100000 // Crossfade time when the tail changes side; 0 = instant flip
+#define WS2812B_SPIN_PIXEL_FADE_IN_US 80000 // Per strip LED: time constant to brighten as the highlight arrives; 0 = instant
+#define WS2812B_SPIN_PIXEL_FADE_OUT_US 120000 // Per strip LED: time constant to dim once the highlight has passed; 0 = instant
 #define WS2812B_LED_SIZE 46          // Number of WS2812B LEDs
-#define WS2812B_LED_ZONES 2          // Number of WS2812B LED Zones
+#define WS2812B_LED_ZONES 1          // Number of WS2812B LED Zones
 #define WS2812B_LEDS_PER_ZONE                                                  \
   WS2812B_LED_SIZE / WS2812B_LED_ZONES // Number of LEDs per zone
 
