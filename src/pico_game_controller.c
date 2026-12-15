@@ -339,6 +339,8 @@ int main(void) {
     tud_task();  // tinyusb device task
     update_inputs();
     report.buttons = debounce_mode();
+    // configuration answers get the endpoint before the next report of the stream
+    settings_tx_poll();
     loop_mode();
     update_lights();
   }

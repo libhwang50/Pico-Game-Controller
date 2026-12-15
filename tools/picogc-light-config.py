@@ -14,9 +14,12 @@ Needs python-hidapi:  pip install hidapi
 """
 
 import argparse
+import glob
 import json
+import os
 import struct
 import sys
+import time
 
 try:
     import hid
@@ -108,6 +111,36 @@ def parse_value(kind, text):
     return int(text)
 
 
+def find_device(vid, pid):
+    """Open the controller, or explain the two ways this can go wrong."""
+    dev = hid.device()
+    try:
+        dev.open(vid, pid)
+    except OSError:
+        # The hidapi wheels on PyPI are built on libusb, which talks to the USB
+        # device node instead of /dev/hidraw, so a hidraw udev rule does not help.
+        wheel = glob.glob(os.path.join(os.path.dirname(getattr(hid, "__file__", "")),
+                                       "hidapi.libs", "libusb-*"))
+        hint = ("this hidapi build uses libusb, so it also needs permission on "
+                "/dev/bus/usb - see tools/99-pico-iidx-controller.rules"
+                if wheel else "check the permissions of /dev/hidraw*")
+        sys.exit("could not open %04x:%04x (%s)" % (vid, pid, hint))
+
+    # Ask for a read that gives up by itself. The names differ between hidapi
+    # versions, and some builds only offer non-blocking mode, in which case the
+    # caller has to wait between reads.
+    for name in ("set_read_timeout", "read_timeout_ms"):
+        setter = getattr(dev, name, None)
+        if setter:
+            setter(1000)
+            return dev, False
+    setter = getattr(dev, "set_nonblocking", None)
+    if setter:
+        setter(True)
+        return dev, True
+    return dev, False
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["get", "set", "save", "defaults", "info"])
@@ -118,23 +151,29 @@ def main():
     ap.add_argument("--pid", type=lambda x: int(x, 0), default=PID)
     args = ap.parse_args()
 
-    dev = hid.device()
-    dev.open(args.vid, args.pid)
-    dev.read_timeout_ms(1000)
+    dev, polling = find_device(args.vid, args.pid)
+
+    header = {}
 
     def request(cmd, payload=b""):
         frame = bytes([cmd, SYNC, LAYOUT_VERSION & 0xFF, LAYOUT_VERSION >> 8]) + payload
         if dev.write(bytes([REPORT_ID]) + frame) < 0:
             sys.exit("could not send the configuration report")
-        for _ in range(20):  # the reply comes back as an input report
-            raw = dev.read(64)
-            if raw and raw[0] == REPORT_ID and raw[1] == REPLY:
+        # The device streams joystick/keyboard reports, so read until the answer
+        # for this command shows up rather than a fixed number of reports.
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline:
+            raw = bytes(dev.read(64))
+            if raw and raw[0] == REPORT_ID and raw[1] == REPLY and raw[2] == cmd:
                 status, size = raw[3], raw[4]
                 if status:
                     sys.exit("device refused the command: %s" % STATUS.get(status, status))
                 if size != SETTINGS.size:
                     sys.exit("device sent %d settings bytes, expected %d" % (size, SETTINGS.size))
-                return decode(raw[6:6 + SETTINGS.size])
+                header["layout_version"] = raw[5] | raw[6] << 8
+                return decode(raw[7:7 + SETTINGS.size])
+            if polling:
+                time.sleep(0.002)  # reads return at once in this mode
         sys.exit("no reply from the controller (is the firmware up to date?)")
 
     values = request(CMD_GET)
@@ -167,6 +206,11 @@ def main():
         values = request(CMD_DEFAULTS)
         if args.save:
             request(CMD_SAVE)
+
+    if args.command == "info":
+        print("settings report %d, %d byte payload, protocol layout v%d "
+              "(the values in controller_config.h are the defaults)" %
+              (REPORT_ID, SETTINGS.size, header.get("layout_version", LAYOUT_VERSION)))
 
     if args.json:
         print(json.dumps({k: list(v) if k == "palette" else v

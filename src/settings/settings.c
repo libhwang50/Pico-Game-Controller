@@ -13,6 +13,11 @@
 
 settings_t settings; // the values the lighting code uses
 
+#define SETTINGS_TX_RETRIES 60000u // the main loop runs far faster than the 1 kHz report rate
+static uint8_t pending_reply[SETTINGS_REPORT_SIZE];
+static bool pending_reply_ready = false;
+static uint16_t pending_attempts = 0;
+
 /** The values from controller_config.h **/
 void settings_defaults(void) {
   settings.colour_solid = WS2812B_SPIN_COLOR;
@@ -136,7 +141,30 @@ static void settings_reply(uint8_t cmd, uint8_t status) {
   reply[5] = SETTINGS_LAYOUT_VERSION >> 8;
   memcpy(&reply[6], &settings, size);
 
-  tud_hid_n_report(0x00, REPORT_ID_CONFIG, reply, sizeof(reply));
+  // The IN endpoint is usually busy with the report stream, so keep the answer
+  // and let the main loop send it; settings_tx_poll() retries it.
+  memcpy(pending_reply, reply, sizeof(reply));
+  pending_attempts = 0;
+  pending_reply_ready = true;
+  if (tud_hid_n_report(0x00, REPORT_ID_CONFIG, reply, sizeof(reply))) {
+    pending_reply_ready = false;
+  }
+}
+
+/** Retry the answer that did not fit into the endpoint from the USB callback.
+ * Call from the loop that already sends HID reports. */
+void settings_tx_poll(void) {
+  if (!pending_reply_ready) {
+    return;
+  }
+  if (tud_hid_n_report(0x00, REPORT_ID_CONFIG, pending_reply,
+                       SETTINGS_REPORT_SIZE)) {
+    pending_reply_ready = false;
+    return;
+  }
+  if (++pending_attempts > SETTINGS_TX_RETRIES) {
+    pending_reply_ready = false; // the host has given up on this one
+  }
 }
 
 void settings_handle_report(const uint8_t *data, uint16_t len) {

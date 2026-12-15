@@ -90,7 +90,9 @@ void settings_defaults(void);
 void settings_sanitize(void);
 // Handle a configuration report from the host; sends a report back.
 void settings_handle_report(const uint8_t *data, uint16_t len);
-
+// Send the answer again if the endpoint was busy; call from the loop that
+// already sends HID reports.
+void settings_tx_poll(void);
 // Flash record (settings_flash.c)
 bool settings_load(void);         // from flash into settings, false = not found
 void settings_request_save(void); // written by the next settings_service() call
