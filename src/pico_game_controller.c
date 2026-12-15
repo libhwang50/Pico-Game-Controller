@@ -22,6 +22,9 @@
 #include "usb_descriptors.h"
 // clang-format off
 #include "debounce/debounce_include.h"
+#include "settings/settings.h"
+#include "settings/settings.c"
+#include "settings/settings_flash.c"
 #include "rgb/rgb_include.h"
 #include "led/led_include.h"
 // clang-format on
@@ -73,8 +76,8 @@ void ws2812b_update(uint32_t counter) {
  * HID/Reactive Lights
  *
  * Only target levels are set here; led_update() ramps them, so both the
- * switch-driven fallback and HID LED reports fade in/out (LED_FADE_*_US) and
- * are capped by LED_BRIGHTNESS.
+ * switch-driven fallback and HID LED reports fade in/out (settings.led_fade_*)
+ * and are capped by settings.led_brightness.
  **/
 void update_lights() {
   bool hid_active =
@@ -85,10 +88,10 @@ void update_lights() {
     if (hid_active) {
       // The host sends on/off per LED; anything non-zero means on.
       if (lights_report.lights.buttons[i] != 0) {
-        target = LED_BRIGHTNESS;
+        target = settings.led_brightness;
       }
     } else if (!gpio_get(SW_GPIO[i])) {
-      target = LED_BRIGHTNESS;
+      target = settings.led_brightness;
     }
     led_set_target(i, target);
   }
@@ -197,8 +200,12 @@ void dma_handler() {
  * Second Core Runnable
  **/
 void core1_entry() {
+  // Lets the flash write for saved settings pause this core safely
+  flash_safe_execute_core_init();
+
   uint32_t counter = 0;
   while (1) {
+    settings_service(); // saved settings are written here, away from the USB core
     ws2812b_update(++counter);
     sleep_ms(5);
   }
@@ -208,6 +215,10 @@ void core1_entry() {
  * Initialize Board Pins
  **/
 void init() {
+  // Lighting settings: the compiled in defaults, then anything the host saved
+  settings_defaults();
+  settings_load();
+
   // LED Pin on when connected
   gpio_init(25);
   gpio_set_dir(25, GPIO_OUT);
@@ -357,6 +368,11 @@ void tud_hid_set_report_cb(uint8_t itf, uint8_t report_id,
                            hid_report_type_t report_type, uint8_t const* buffer,
                            uint16_t bufsize) {
   (void)itf;
+  if (report_id == REPORT_ID_CONFIG && report_type == HID_REPORT_TYPE_OUTPUT) {
+    // Lighting settings from the host, see settings/settings.h
+    settings_handle_report(buffer, bufsize);
+    return;
+  }
   if (report_id == 2 && report_type == HID_REPORT_TYPE_OUTPUT &&
       bufsize >= sizeof(lights_report))  // light data
   {

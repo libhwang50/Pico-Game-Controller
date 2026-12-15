@@ -6,8 +6,11 @@
  *   - plain digital output when LED_PWM_FREQ_HZ is set to 0, or when the pin has
  *     no PWM channel on the chip
  * Levels are ramped with led_set_target(), so a pressed/released switch (or a
- * HID LED report) fades instead of snapping on/off.
+ * HID LED report) fades instead of snapping on/off. The fade times and the
+ * master brightness come from the runtime settings (settings.h); the PWM
+ * frequency stays compile time.
  **/
+#include "../settings/settings.h"
 #include "hardware/clocks.h"
 #include "hardware/pwm.h"
 #include "pico/stdlib.h"
@@ -105,7 +108,8 @@ void led_set_target(uint8_t idx, uint8_t target) {
     return;
   }
 
-  uint32_t fade_us = target > led_level[idx] ? LED_FADE_IN_US : LED_FADE_OUT_US;
+  uint32_t fade_us = 1000u * (target > led_level[idx] ? settings.led_fade_in_ms
+                                                      : settings.led_fade_out_ms);
   led_from[idx] = led_level[idx];
   led_to[idx] = target;
 

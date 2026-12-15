@@ -4,12 +4,14 @@
 #include "common/tusb_common.h"
 #include "controller_config.h"
 #include "device/usbd.h"
+#include "settings/settings.h"
 
 enum {
   REPORT_ID_JOYSTICK = 1,
   REPORT_ID_LIGHTS,
   REPORT_ID_KEYBOARD,
   REPORT_ID_MOUSE,
+  REPORT_ID_CONFIG,
 };
 
 // because they are missing from tusb_hid.h
@@ -61,5 +63,17 @@ enum {
       HID_LOGICAL_MIN(0), HID_LOGICAL_MAX(1),                                 \
       HID_USAGE_PAGE(HID_USAGE_PAGE_KEYBOARD), HID_USAGE_MIN(0),              \
       HID_USAGE_MAX(31 * 8 - 1), HID_INPUT(HID_VARIABLE), HID_COLLECTION_END
+
+// Lighting configuration report, see settings/settings.h. Vendor defined page
+// so the host does not try to drive it as a device class report; 62 bytes of
+// opaque data each way.
+#define GAMECON_REPORT_DESC_CONFIG(...)                                        \
+  HID_USAGE_PAGE_N(HID_USAGE_PAGE_VENDOR, 2), HID_USAGE(0x01),                \
+      HID_COLLECTION(HID_COLLECTION_APPLICATION),                              \
+      __VA_ARGS__ HID_REPORT_COUNT(SETTINGS_REPORT_SIZE), HID_REPORT_SIZE(8),  \
+      HID_LOGICAL_MIN(0x00), HID_LOGICAL_MAX_N(0x00ff, 2),                    \
+      HID_OUTPUT(HID_DATA | HID_VARIABLE | HID_ABSOLUTE),                      \
+      HID_REPORT_COUNT(SETTINGS_REPORT_SIZE), HID_REPORT_SIZE(8),              \
+      HID_INPUT(HID_DATA | HID_VARIABLE | HID_ABSOLUTE), HID_COLLECTION_END
 
 #endif /* USB_DESCRIPTORS_H_ */

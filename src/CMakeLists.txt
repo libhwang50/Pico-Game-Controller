@@ -11,6 +11,7 @@ target_sources(Pico_Game_Controller PRIVATE pico_game_controller.c)
 target_link_libraries(Pico_Game_Controller PRIVATE
         pico_multicore
         pico_stdlib
+        pico_flash
         tinyusb_device
         tinyusb_board
         hardware_pio

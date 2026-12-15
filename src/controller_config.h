@@ -11,6 +11,12 @@
 #define ENC_PULSE (ENC_PPR * 4)      // 4 pulses per PPR
 #define REACTIVE_TIMEOUT_MAX 1000000 // HID to reactive timeout in us
 #define UPDATE_MODE_SW_IDX 6         // Switch index that enters update mode (USB bootloader) when held while plugging in; -1 disables it
+// Lighting values below are the defaults. The controller keeps a working copy
+// that can be read and changed over USB with tools/picogc-light-config.py and
+// stores it in the last flash sector when asked (src/settings/settings.h). Times
+// here are microseconds; over USB they are milliseconds. What stays compile
+// time: GPIO use, LED/switch/encoder counts, LED_PWM_FREQ_HZ, mouse sensitivity,
+// encoder debouncing, the boot RGB mode and update mode.
 #define LED_BRIGHTNESS 255             // Switch LED master brightness, 0-255 (0 turns them off)
 #define LED_PWM_FREQ_HZ 8000           // Switch LED PWM frequency in Hz; 0 = plain on/off, no PWM
 #define LED_FADE_IN_US 40000          // Switch LED fade-in time on press, in us; 0 = instant
@@ -28,7 +34,7 @@
 #define WS2812B_SPIN_FULL_RPS 2.0f    // Turntable rotations per second that map to full brightness
 #define WS2812B_SPIN_MIN_RPS 0.3f     // Deadzone: nothing lights below this net rotation (keep under FULL_RPS)
 #define WS2812B_SPIN_SPEED_SMOOTH_US 50000 // Rotation speed measurement window; longer = steadier light, slower reaction
-#define WS2812B_SPIN_REVERSE_DEG 3.0f // Procedural mode: minimum turn distance before the tail may change side; 0 = flip at once
+#define WS2812B_SPIN_REVERSE_DEG 3.0f // Procedural mode: minimum turn distance before the tail may change side; 0 = flip at once (whole degrees over USB)
 #define WS2812B_SPIN_DIR_SWITCH_US 100000 // Procedural mode: crossfade time when the tail changes side; 0 = instant flip
 #define WS2812B_SPIN_PIXEL_FADE_IN_US 80000 // Per strip LED: time constant to brighten as the highlight arrives; 0 = instant
 #define WS2812B_SPIN_PIXEL_FADE_OUT_US 300000 // Per strip LED: how long it keeps glowing once the highlight has passed (0 = instant). In painted mode this is the trail: paint fades by itself, so turning faster automatically leaves a longer trail
@@ -36,7 +42,7 @@
 #define WS2812B_SPIN_COLOR 0xFF2020     // Colour for mode 1, as 0xRRGGBB
 #define WS2812B_SPIN_COLOR_HEAD 0xFFC800 // Gradient colour at the highlight (mode 2)
 #define WS2812B_SPIN_COLOR_TAIL 0x0064FF // Gradient colour at the tip of the tail (mode 2)
-#define WS2812B_SPIN_PALETTE_SIZE 4     // Number of colours in WS2812B_SPIN_PALETTE (mode 3)
+#define WS2812B_SPIN_PALETTE_SIZE 4     // Number of colours in WS2812B_SPIN_PALETTE (mode 3, up to 5)
 #define WS2812B_LED_SIZE 46          // Number of WS2812B LEDs
 #define WS2812B_LED_ZONES 1          // Number of WS2812B LED Zones
 #define WS2812B_LEDS_PER_ZONE                                                  \

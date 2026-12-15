@@ -2,6 +2,7 @@
  * ws2812b utility class
  * @author SpeedyPotato
  */
+#include "../settings/settings.h"
 #include "ws2812.pio.h"
 
 typedef struct {
@@ -40,15 +41,17 @@ static inline uint8_t scale_channel(uint8_t value, uint8_t brightness) {
 }
 
 /**
- * WS2812B RGB Assignment
- * @param pixel_grb The pixel color to set
+ * WS2812B RGB Assignment, scaled by the master brightness from the settings
+ * (settings.strip_brightness)
  **/
 static inline void put_pixel(uint32_t pixel_grb) {
-#if WS2812B_BRIGHTNESS != 255
-  uint8_t r = scale_channel((pixel_grb >> 8) & UINT8_MAX, WS2812B_BRIGHTNESS);
-  uint8_t g = scale_channel((pixel_grb >> 16) & UINT8_MAX, WS2812B_BRIGHTNESS);
-  uint8_t b = scale_channel(pixel_grb & UINT8_MAX, WS2812B_BRIGHTNESS);
-  pixel_grb = ((uint32_t)r << 8) | ((uint32_t)g << 16) | b;
-#endif
+  if (settings.strip_brightness != UINT8_MAX) {
+    uint8_t r =
+        scale_channel((pixel_grb >> 8) & UINT8_MAX, settings.strip_brightness);
+    uint8_t g =
+        scale_channel((pixel_grb >> 16) & UINT8_MAX, settings.strip_brightness);
+    uint8_t b = scale_channel(pixel_grb & UINT8_MAX, settings.strip_brightness);
+    pixel_grb = ((uint32_t)r << 8) | ((uint32_t)g << 16) | b;
+  }
   pio_sm_put_blocking(pio1, ENC_GPIO_SIZE, pixel_grb << 8u);
 }
