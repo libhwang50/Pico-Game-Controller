@@ -22,8 +22,8 @@
 #define LED_FADE_IN_US 40000          // Switch LED fade-in time on press, in us; 0 = instant
 #define LED_FADE_OUT_US 250000         // Switch LED fade-out time on release, in us; 0 = instant
 #define WS2812B_BRIGHTNESS 255         // WS2812B master brightness, 0-255
-#define WS2812B_DEFAULT_MODE 0         // Boot RGB mode: 0 = color cycle, 1 = turbocharger, 2 = turntable spin
-#define WS2812B_SPIN_SW_IDX 2         // Hold this switch while plugging in to force turntable spin mode; -1 = never
+#define WS2812B_DEFAULT_MODE 0         // Effect for a controller that has never picked one: 0 = colour cycle, 1 = turbocharger, 2 = turntable spin. After that the choice is remembered in flash - a held switch below, or "set rgb-mode=..." over USB
+#define WS2812B_SPIN_SW_IDX 2         // Hold this switch while plugging in to pick turntable spin mode (and remember it); -1 = never
 #define WS2812B_SPIN_ENC_IDX 0         // Encoder the spin effect follows (the turntable)
 #define WS2812B_SPIN_RENDER_MODE 0     // Trail rendering: 0 = painted (the highlight paints each LED, then it fades on its own), 1 = procedural tail drawn from the highlight every frame
 #define WS2812B_SPIN_HEAD_SIZE 1.5f    // Painted mode: width of the highlight in LEDs

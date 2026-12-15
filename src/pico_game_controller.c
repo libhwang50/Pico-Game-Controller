@@ -42,6 +42,7 @@ bool kbm_report;
 uint64_t reactive_timeout_timestamp;
 
 void (*ws2812b_mode)();
+static bool rgb_core_running = false; // whether the second core is doing RGB
 void (*loop_mode)();
 uint16_t (*debounce_mode)();
 bool joy_mode_check = true;
@@ -53,6 +54,37 @@ union {
   } lights;
   uint8_t raw[LED_GPIO_SIZE + WS2812B_LED_ZONES * 3];
 } lights_report;
+
+/**
+ * Strip effect for a mode number (RGB_MODE_* in settings/settings.h)
+ * Called by this core when the mode is picked, and by the second core when the
+ * host changes it over USB.
+ **/
+void rgb_apply_mode(uint8_t mode) {
+  switch (mode) {
+    case RGB_MODE_TURBO:
+      ws2812b_mode = &turbocharger_color_cycle;
+      break;
+    case RGB_MODE_SPIN:
+      ws2812b_mode = &turntable_spin;
+      break;
+    default:
+      ws2812b_mode = &ws2812b_color_cycle;
+      break;
+  }
+}
+
+/**
+ * Pick an effect and remember it, so the next boot without any held switch
+ * comes back to the same one. Only a real change is written to flash.
+ **/
+void rgb_remember_mode(uint8_t mode) {
+  if (settings.rgb_mode != mode) {
+    settings.rgb_mode = mode;
+    settings_request_save();
+  }
+  rgb_apply_mode(mode);
+}
 
 /**
  * WS2812B Lighting
@@ -200,12 +232,18 @@ void dma_handler() {
  * Second Core Runnable
  **/
 void core1_entry() {
-  // Lets the flash write for saved settings pause this core safely
+  // This core runs effects out of flash, so it is the one that gets paused for
+  // a settings save; the USB core does the writing.
   flash_safe_execute_core_init();
 
   uint32_t counter = 0;
+  uint8_t applied_mode = settings.rgb_mode;
   while (1) {
-    settings_service(); // saved settings are written here, away from the USB core
+    if (settings.rgb_mode != applied_mode) {
+      // the host can change the effect without restarting the controller
+      applied_mode = settings.rgb_mode;
+      rgb_apply_mode(applied_mode);
+    }
     ws2812b_update(++counter);
     sleep_ms(5);
   }
@@ -288,23 +326,19 @@ void init() {
     joy_mode_check = true;
   }
 
-  // RGB Mode Switching
-#if WS2812B_DEFAULT_MODE == 1
-  ws2812b_mode = &turbocharger_color_cycle;
-#elif WS2812B_DEFAULT_MODE == 2
-  ws2812b_mode = &turntable_spin;
-#else
-  ws2812b_mode = &ws2812b_color_cycle;
-#endif
+  // RGB Mode: whatever was saved last (or the compiled in default to start
+  // with) is what runs. A held switch at boot picks a mode and is then
+  // remembered, so the next boot without holding anything gets the same effect.
+  rgb_apply_mode(settings.rgb_mode);
 
   if (!gpio_get(SW_GPIO[1])) {
-    ws2812b_mode = &turbocharger_color_cycle;
+    rgb_remember_mode(RGB_MODE_TURBO);
   }
 
 #if WS2812B_SPIN_SW_IDX >= 0
   // Turntable spin mode wins over the other RGB modes when requested.
   if (!gpio_get(SW_GPIO[WS2812B_SPIN_SW_IDX])) {
-    ws2812b_mode = &turntable_spin;
+    rgb_remember_mode(RGB_MODE_SPIN);
   }
 #endif
 
@@ -321,8 +355,10 @@ void init() {
   // Debouncing Mode
   debounce_mode = &debounce_eager;
 
-  // Disable RGB
+  // Disable RGB: with this switch held at boot the second core is never
+  // started, and a settings save is then written without pausing anybody.
   if (gpio_get(SW_GPIO[8])) {
+    rgb_core_running = true;
     multicore_launch_core1(core1_entry);
   }
 }
@@ -340,7 +376,9 @@ int main(void) {
     update_inputs();
     report.buttons = debounce_mode();
     // configuration answers get the endpoint before the next report of the stream
+    // configuration answers get the endpoint before the next report of the stream
     settings_tx_poll();
+    settings_service(rgb_core_running); // saved settings are written here
     loop_mode();
     update_lights();
   }

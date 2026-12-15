@@ -42,6 +42,7 @@ void settings_defaults(void) {
   settings.strip_brightness = WS2812B_BRIGHTNESS;
   settings.spin_render_mode = WS2812B_SPIN_RENDER_MODE;
   settings.spin_colour_mode = WS2812B_SPIN_COLOR_MODE;
+  settings.rgb_mode = WS2812B_DEFAULT_MODE;
   settings.spin_head_size_x10 =
       (uint8_t)(WS2812B_SPIN_HEAD_SIZE * 10.0f + 0.5f);
   settings.spin_tail_min = WS2812B_SPIN_TAIL_MIN;
@@ -95,6 +96,9 @@ void settings_sanitize(void) {
 
   if (settings.spin_render_mode > 1) {
     settings.spin_render_mode = 0;
+  }
+  if (settings.rgb_mode > RGB_MODE_LAST) {
+    settings.rgb_mode = RGB_MODE_CYCLE;
   }
   if (settings.spin_colour_mode > 3) {
     settings.spin_colour_mode = 0;

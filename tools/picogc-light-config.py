@@ -29,13 +29,13 @@ except ImportError:
 VID, PID = 0x1CCF, 0x8048
 REPORT_ID = 5
 CMD_GET, CMD_SET, CMD_SAVE, CMD_DEFAULTS, CMD_INFO = 1, 2, 3, 4, 5
-REPLY, SYNC, LAYOUT_VERSION = 0x81, 0x4C, 1
+REPLY, SYNC, LAYOUT_VERSION = 0x81, 0x4C, 2
 STATUS = {0: "ok", 1: "report too short", 2: "settings layout version mismatch",
           3: "settings length mismatch"}
 
 # Must match settings_t in src/settings/settings.h exactly.
-SETTINGS = struct.Struct("<3I10H9B15B")
-assert SETTINGS.size == 56, "the packed settings size changed"
+SETTINGS = struct.Struct("<3I10H10B15B")
+assert SETTINGS.size == 57, "the packed settings size changed"
 FIELDS = [
     ("colour-solid", "colour_solid", "hex"),
     ("colour-head", "colour_head", "hex"),
@@ -58,10 +58,13 @@ FIELDS = [
     ("spin-tail-min", "spin_tail_min", "int"),
     ("spin-tail-max", "spin_tail_max", "int"),
     ("spin-reverse-deg", "spin_reverse_deg", "int"),
+    ("rgb-mode", "rgb_mode", "rgbmode"),
     ("palette-size", "palette_size", "int"),
 ]
 RENDER_MODES = ["painted trail", "profile tail"]
 COLOUR_MODES = ["hue follows the knob", "single colour", "gradient", "palette ramp"]
+RGB_MODES = {"cycle": 0, "turbo": 1, "spin": 2}
+RGB_MODE_NAMES = ["colour cycle", "turbocharger", "turntable spin"]
 
 
 def decode(raw):
@@ -92,6 +95,8 @@ def show(values):
             text = "%d (%s)" % (value, RENDER_MODES[value] if value < 2 else "?")
         elif kind == "colours":
             text = "%d (%s)" % (value, COLOUR_MODES[value] if value < 4 else "?")
+        elif kind == "rgbmode":
+            text = "%d (%s)" % (value, RGB_MODE_NAMES[value] if value < 3 else "?")
         else:
             text = str(value)
         print("  %-24s %s" % (cli, text))
@@ -106,6 +111,8 @@ def parse_value(kind, text):
         return int(round(float(text) * 100))
     if kind == "leds":
         return int(round(float(text) * 10))
+    if kind == "rgbmode":
+        return RGB_MODES[text.lower()] if text.lower() in RGB_MODES else int(text)
     if kind in ("render", "colours"):
         return int(text)
     return int(text)

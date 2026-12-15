@@ -24,13 +24,20 @@
 #define SETTINGS_PALETTE_MAX 5
 
 // Settings layout this firmware speaks; a host tool has to match it
-#define SETTINGS_LAYOUT_VERSION 1
+#define SETTINGS_LAYOUT_VERSION 2
+
+// Which strip effect the controller runs. Same numbering as the compiled in
+// WS2812B_DEFAULT_MODE. "RGB off" is not one of these: that is the held switch
+// at boot, which leaves the second core unused altogether.
+#define RGB_MODE_CYCLE 0u // hue cycle around the ring
+#define RGB_MODE_TURBO 1u // turbocharger sweep
+#define RGB_MODE_SPIN 2u  // turntable trail, follows the encoder
+#define RGB_MODE_LAST RGB_MODE_SPIN
 
 // Both directions of the configuration report, in bytes (6 byte header +
 // settings). The USB HID report size in usb_descriptors.h uses this.
-#define SETTINGS_REPORT_SIZE 62
-
-// Configuration report (report ID 5), 60 byte payload either way.
+#define SETTINGS_REPORT_SIZE 63
+// Configuration report (report ID 5), 57 byte payload either way.
 //
 //   host -> device: cmd, sync, version, [settings]
 //   device -> host: reply, cmd, status, size, version, [settings]
@@ -49,7 +56,15 @@
 #define SETTINGS_STATUS_VERSION 0x02  // settings layout does not match
 #define SETTINGS_STATUS_BADLEN 0x03   // settings size does not match
 
-typedef struct {
+// The record travels as bytes, over USB and into flash, so it must not carry
+// trailing padding to satisfy an alignment the transfer never asks for.
+#if defined(__GNUC__)
+#define SETTINGS_PACKED __attribute__((packed))
+#else
+#define SETTINGS_PACKED
+#endif
+
+typedef struct SETTINGS_PACKED {
   // Colours, as 0xRRGGBB
   uint32_t colour_solid;  // single colour mode
   uint32_t colour_head;   // highlight colour of the gradient
@@ -78,6 +93,7 @@ typedef struct {
   uint8_t spin_tail_min;      // render mode 1 tail length in LEDs
   uint8_t spin_tail_max;
   uint8_t spin_reverse_deg;   // render mode 1 back turn before the side flips
+  uint8_t rgb_mode;           // which strip effect runs, see RGB_MODE_*
   uint8_t palette_size;       // entries in palette
   uint8_t palette[SETTINGS_PALETTE_MAX][3];
 } settings_t;
@@ -96,6 +112,9 @@ void settings_tx_poll(void);
 // Flash record (settings_flash.c)
 bool settings_load(void);         // from flash into settings, false = not found
 void settings_request_save(void); // written by the next settings_service() call
-void settings_service(void);      // does the pending flash write
+// Do the pending flash write, from the core that is not running effects. Pass
+// whether the other core is running, so the pause is only attempted when there
+// is a core that can be paused.
+void settings_service(bool other_core_running);
 
 #endif /* SETTINGS_H_ */
