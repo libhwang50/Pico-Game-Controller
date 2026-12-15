@@ -19,17 +19,24 @@
 #define WS2812B_DEFAULT_MODE 0         // Boot RGB mode: 0 = color cycle, 1 = turbocharger, 2 = turntable spin
 #define WS2812B_SPIN_SW_IDX 2         // Hold this switch while plugging in to force turntable spin mode; -1 = never
 #define WS2812B_SPIN_ENC_IDX 0         // Encoder the spin effect follows (the turntable)
-#define WS2812B_SPIN_TAIL_MIN 3       // Tail length in LEDs when barely turning
-#define WS2812B_SPIN_TAIL_MAX 20      // Tail length in LEDs at full speed (grows with rotation speed)
+#define WS2812B_SPIN_RENDER_MODE 0     // Trail rendering: 0 = painted (the highlight paints each LED, then it fades on its own), 1 = procedural tail drawn from the highlight every frame
+#define WS2812B_SPIN_HEAD_SIZE 1.5f    // Painted mode: width of the highlight in LEDs
+#define WS2812B_SPIN_TAIL_MIN 3       // Procedural mode: tail length in LEDs when barely turning
+#define WS2812B_SPIN_TAIL_MAX 20      // Procedural mode: tail length in LEDs at full speed
 #define WS2812B_SPIN_FADE_IN_US 100000  // Time to reach full brightness while turning; 0 = instant
-#define WS2812B_SPIN_FADE_OUT_US 1000000 // Time to fade to black after the turntable stops; 0 = instant
+#define WS2812B_SPIN_FADE_OUT_US 1000000 // Time to fade to black after the turntable stops; 0 = instant (procedural mode only: painted LEDs fade on their own)
 #define WS2812B_SPIN_FULL_RPS 2.0f    // Turntable rotations per second that map to full brightness
 #define WS2812B_SPIN_MIN_RPS 0.3f     // Deadzone: nothing lights below this net rotation (keep under FULL_RPS)
 #define WS2812B_SPIN_SPEED_SMOOTH_US 50000 // Rotation speed measurement window; longer = steadier light, slower reaction
-#define WS2812B_SPIN_REVERSE_DEG 3.0f // Minimum turn distance before the tail may change side; 0 = flip at once
-#define WS2812B_SPIN_DIR_SWITCH_US 100000 // Crossfade time when the tail changes side; 0 = instant flip
+#define WS2812B_SPIN_REVERSE_DEG 3.0f // Procedural mode: minimum turn distance before the tail may change side; 0 = flip at once
+#define WS2812B_SPIN_DIR_SWITCH_US 100000 // Procedural mode: crossfade time when the tail changes side; 0 = instant flip
 #define WS2812B_SPIN_PIXEL_FADE_IN_US 80000 // Per strip LED: time constant to brighten as the highlight arrives; 0 = instant
-#define WS2812B_SPIN_PIXEL_FADE_OUT_US 120000 // Per strip LED: time constant to dim once the highlight has passed; 0 = instant
+#define WS2812B_SPIN_PIXEL_FADE_OUT_US 300000 // Per strip LED: how long it keeps glowing once the highlight has passed (0 = instant). In painted mode this is the trail: paint fades by itself, so turning faster automatically leaves a longer trail
+#define WS2812B_SPIN_COLOR_MODE 3       // Strip colours: 0 = one hue cycling with the turntable, 1 = single colour, 2 = gradient along the tail, 3 = palette ramp around the ring
+#define WS2812B_SPIN_COLOR 0xFF2020     // Colour for mode 1, as 0xRRGGBB
+#define WS2812B_SPIN_COLOR_HEAD 0xFFC800 // Gradient colour at the highlight (mode 2)
+#define WS2812B_SPIN_COLOR_TAIL 0x0064FF // Gradient colour at the tip of the tail (mode 2)
+#define WS2812B_SPIN_PALETTE_SIZE 4     // Number of colours in WS2812B_SPIN_PALETTE (mode 3)
 #define WS2812B_LED_SIZE 46          // Number of WS2812B LEDs
 #define WS2812B_LED_ZONES 1          // Number of WS2812B LED Zones
 #define WS2812B_LEDS_PER_ZONE                                                  \
@@ -46,6 +53,10 @@ const uint8_t LED_GPIO[] = {13, 14, 15, 16, 18, 20, 21, 22, 23, 24, 25};
 const uint8_t ENC_GPIO[] = {11}; // TT(11, 12)
 const bool ENC_REV[] = {false};  // Reverse Encoders
 const uint8_t WS2812B_GPIO = 26;
+
+// Colours blended around the ring by the palette colour mode (mode 3), R/G/B
+const uint8_t WS2812B_SPIN_PALETTE[WS2812B_SPIN_PALETTE_SIZE][3] = {
+    {255, 200, 0}, {255, 32, 32}, {0, 100, 255}, {0, 255, 170}};
 
 #endif
 
